@@ -33,21 +33,13 @@ OUTPUT_DIR = "dtm/samples/50000/batched"
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 # Output files
-OUTPUT_PATH = os.path.join(
-    OUTPUT_DIR, "dtm_samples_50000.npy"
-)
+OUTPUT_PATH = os.path.join(OUTPUT_DIR, "dtm_samples_50000.npy")
 
-TRAJECTORY_PATH = os.path.join(
-    OUTPUT_DIR, "dtm_trajectory_50000.npy"
-)
+TRAJECTORY_PATH = os.path.join(OUTPUT_DIR, "dtm_trajectory_50000.npy")
 
-PREVIEW_PATH = os.path.join(
-    OUTPUT_DIR, "dtm_samples_first10.npy"
-)
+PREVIEW_PATH = os.path.join(OUTPUT_DIR, "dtm_samples_first10.npy")
 
-TIME_SUMMARY_PATH = os.path.join(
-    OUTPUT_DIR, "sampling_time_summary.txt"
-)
+TIME_SUMMARY_PATH = os.path.join(OUTPUT_DIR, "sampling_time_summary.txt")
 
 torch.manual_seed(42)
 np.random.seed(42)
@@ -69,8 +61,7 @@ class TimeEmbedding(nn.Module):
             nn.Linear(1, dim),
             nn.SiLU(),
             nn.Linear(dim, dim),
-            nn.SiLU()
-        )
+            nn.SiLU() )
 
     def forward(self, t):
 
@@ -83,14 +74,7 @@ class TimeEmbedding(nn.Module):
 
 class DTMTransformer(nn.Module):
 
-    def __init__(
-        self,
-        data_dim=38,
-        hidden_dim=256,
-        num_layers=6,
-        num_heads=8,
-        dropout=0.2
-    ):
+    def __init__(self,data_dim=38,hidden_dim=256,num_layers=6,num_heads=8,dropout=0.2):
 
         super().__init__()
 
@@ -107,13 +91,9 @@ class DTMTransformer(nn.Module):
             dropout=dropout,
             activation="gelu",
             batch_first=True,
-            norm_first=True
-        )
+            norm_first=True)
 
-        self.encoder = nn.TransformerEncoder(
-            encoder_layer,
-            num_layers=num_layers
-        )
+        self.encoder = nn.TransformerEncoder(encoder_layer,num_layers=num_layers)
 
         self.output_proj = nn.Sequential(
             nn.Linear(hidden_dim, hidden_dim),
@@ -124,12 +104,7 @@ class DTMTransformer(nn.Module):
 
     def forward(self, y_s, s, x_t, t):
 
-        h = (
-            self.y_proj(y_s)
-            + self.x_proj(x_t)
-            + self.inner_time_embed(s)
-            + self.outer_time_embed(t)
-        )
+        h = (self.y_proj(y_s) + self.x_proj(x_t) + self.inner_time_embed(s) + self.outer_time_embed(t))
 
         h = h.unsqueeze(1)
 
@@ -158,12 +133,7 @@ class DifferenceODE(nn.Module):
 
         s_batch = s.expand(y_s.shape[0])
 
-        return self.model(
-            y_s=y_s,
-            s=s_batch,
-            x_t=self.x_t,
-            t=self.t
-        )
+        return self.model(y_s=y_s,s=s_batch,x_t=self.x_t,t=self.t)
 
 
 # ===============================================================
@@ -171,43 +141,19 @@ class DifferenceODE(nn.Module):
 # ===============================================================
 
 @torch.no_grad()
-def sample_difference(
-    model,
-    x_t,
-    step,
-    tm_steps,
-    ode_steps
-):
+def sample_difference(model,x_t,step,tm_steps,ode_steps):
 
     batch_size = x_t.shape[0]
 
-    t = torch.full(
-        (batch_size,),
-        float(step) / tm_steps,
-        device=x_t.device
-    )
+    t = torch.full((batch_size,),float(step) / tm_steps,device=x_t.device)
 
     y0 = torch.randn_like(x_t)
 
-    s_eval = torch.linspace(
-        0.0,
-        1.0,
-        ode_steps,
-        device=x_t.device
-    )
+    s_eval = torch.linspace(0.0,1.0,ode_steps,device=x_t.device)
 
-    ode_func = DifferenceODE(
-        model=model,
-        x_t=x_t,
-        t=t
-    )
+    ode_func = DifferenceODE(model=model,x_t=x_t,t=t)
 
-    trajectory = odeint(
-        ode_func,
-        y0,
-        s_eval,
-        method="euler"
-    )
+    trajectory = odeint(ode_func,y0,s_eval,method="euler")
 
     return trajectory[-1]
 
@@ -217,29 +163,17 @@ def sample_difference(
 # ===============================================================
 
 @torch.no_grad()
-def sample_dtm(
-    model,
-    n_samples,
-    tm_steps,
-    ode_steps
-):
+def sample_dtm(model,n_samples,tm_steps,ode_steps):
 
     model.eval()
 
     # Initial outer Gaussian noise
-    x = torch.randn(
-        n_samples,
-        DATA_DIM,
-        device=device
-    )
+    x = torch.randn(n_samples,DATA_DIM,device=device)
 
     # CPU trajectory for this batch
     # Shape: (n_samples, tm_steps + 1, DATA_DIM)
 
-    trajectory = np.empty(
-        (n_samples, tm_steps + 1, DATA_DIM),
-        dtype=np.float32
-    )
+    trajectory = np.empty((n_samples, tm_steps + 1, DATA_DIM),dtype=np.float32)
 
     # Save initial Gaussian noise: t = 0
     trajectory[:, 0, :] = x.cpu().numpy()
@@ -247,13 +181,7 @@ def sample_dtm(
     # Outer evolution
     for step in range(tm_steps):
 
-        y = sample_difference(
-            model=model,
-            x_t=x,
-            step=step,
-            tm_steps=tm_steps,
-            ode_steps=ode_steps
-        )
+        y = sample_difference(model=model,x_t=x,step=step,tm_steps=tm_steps,ode_steps=ode_steps)
 
         # Outer transition
         x = x + y / tm_steps
@@ -270,19 +198,9 @@ def sample_dtm(
 
 print("\nLoading trained DTM model...", flush=True)
 
-checkpoint = torch.load(
-    CHECKPOINT_PATH,
-    map_location=device,
-    weights_only=False
-)
+checkpoint = torch.load(CHECKPOINT_PATH,map_location=device,weights_only=False)
 
-model = DTMTransformer(
-    data_dim=DATA_DIM,
-    hidden_dim=HIDDEN_DIM,
-    num_layers=NUM_LAYERS,
-    num_heads=NUM_HEADS,
-    dropout=DROPOUT
-).to(device)
+model = DTMTransformer(data_dim=DATA_DIM,hidden_dim=HIDDEN_DIM,num_layers=NUM_LAYERS,num_heads=NUM_HEADS,dropout=DROPOUT).to(device)
 
 model.load_state_dict(checkpoint["model"])
 
@@ -307,29 +225,14 @@ print("\nInitializing output files...", flush=True)
 # Complete trajectory:
 # (NUM_SAMPLES, TM_STEPS + 1, DATA_DIM)
 
-trajectory_mm = np.lib.format.open_memmap(
-    TRAJECTORY_PATH,
-    mode="w+",
-    dtype=np.float32,
-    shape=(
-        NUM_SAMPLES,
-        TM_STEPS + 1,
-        DATA_DIM
-    )
-)
+trajectory_mm = np.lib.format.open_memmap(TRAJECTORY_PATH,mode="w+",dtype=np.float32,
+    shape=(NUM_SAMPLES,TM_STEPS + 1,DATA_DIM))
 
 # Final generated samples:
 # (NUM_SAMPLES, DATA_DIM)
 
-samples_mm = np.lib.format.open_memmap(
-    OUTPUT_PATH,
-    mode="w+",
-    dtype=np.float32,
-    shape=(
-        NUM_SAMPLES,
-        DATA_DIM
-    )
-)
+samples_mm = np.lib.format.open_memmap(OUTPUT_PATH,mode="w+",dtype=np.float32,
+    shape=(NUM_SAMPLES,DATA_DIM))
 
 
 # ===============================================================
@@ -350,10 +253,7 @@ print("\n========== SAMPLING STARTED ==========", flush=True)
 
 while total_generated < NUM_SAMPLES:
 
-    current_batch_size = min(
-        BATCH_SIZE,
-        NUM_SAMPLES - total_generated
-    )
+    current_batch_size = min(BATCH_SIZE,NUM_SAMPLES - total_generated)
 
     batch_num += 1
 
@@ -363,12 +263,7 @@ while total_generated < NUM_SAMPLES:
     batch_start = time.perf_counter()
 
     # Generate complete trajectory for this batch
-    trajectory_batch = sample_dtm(
-        model=model,
-        n_samples=current_batch_size,
-        tm_steps=TM_STEPS,
-        ode_steps=ODE_STEPS
-    )
+    trajectory_batch = sample_dtm(model=model,n_samples=current_batch_size,tm_steps=TM_STEPS,ode_steps=ODE_STEPS)
 
     if device == "cuda":
         torch.cuda.synchronize()
@@ -401,8 +296,7 @@ while total_generated < NUM_SAMPLES:
         f"Generated: {total_generated}/{NUM_SAMPLES} | "
         f"Batch size: {current_batch_size} | "
         f"Time: {batch_time:.2f} seconds",
-        flush=True
-    )
+        flush=True)
 
     # Release batch memory
     del trajectory_batch
@@ -426,14 +320,9 @@ total_time = time.perf_counter() - start_time
 # Save First 10 Final Samples
 # ===============================================================
 
-preview_samples = np.asarray(
-    samples_mm[:NUM_PREVIEW]
-).copy()
+preview_samples = np.asarray(samples_mm[:NUM_PREVIEW]).copy()
 
-np.save(
-    PREVIEW_PATH,
-    preview_samples
-)
+np.save(PREVIEW_PATH,preview_samples)
 
 print("\nSampling completed.", flush=True)
 
@@ -457,13 +346,7 @@ avg_sample_time = total_time / NUM_SAMPLES
 
 throughput = NUM_SAMPLES / total_time
 
-trajectory_size_gb = (
-    NUM_SAMPLES
-    * (TM_STEPS + 1)
-    * DATA_DIM
-    * np.dtype(np.float32).itemsize
-    / 1e9
-)
+trajectory_size_gb = (NUM_SAMPLES * (TM_STEPS + 1) * DATA_DIM * np.dtype(np.float32).itemsize / 1e9 )
 
 summary = f"""
 =======================================================
