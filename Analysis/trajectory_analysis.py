@@ -182,8 +182,7 @@ def format_axes(ax):
         length=5,
         width=1.0,
         top=True,
-        right=True
-    )
+        right=True)
 
     ax.tick_params(
         axis="both",
@@ -192,8 +191,7 @@ def format_axes(ax):
         length=3,
         width=0.7,
         top=True,
-        right=True
-    )
+        right=True)
 
     ax.set_axisbelow(True)
 
@@ -203,8 +201,7 @@ def format_axes(ax):
         axis="both",
         linestyle="--",
         linewidth=0.6,
-        alpha=0.35
-    )
+        alpha=0.35)
 
     ax.grid(
         True,
@@ -212,8 +209,7 @@ def format_axes(ax):
         axis="both",
         linestyle=":",
         linewidth=0.4,
-        alpha=0.2
-    )
+        alpha=0.2)
 
 
 # ============================================================
@@ -226,21 +222,11 @@ def save_figure(fig, filename):
 
     fig.tight_layout()
 
-    fig.savefig(
-        base + ".png",
-        dpi=DPI,
-        bbox_inches="tight"
-    )
+    fig.savefig( base + ".png",dpi=DPI,bbox_inches="tight")
 
-    fig.savefig(
-        base + ".pdf",
-        bbox_inches="tight"
-    )
+    fig.savefig(base + ".pdf",bbox_inches="tight")
 
-    fig.savefig(
-        base + ".svg",
-        bbox_inches="tight"
-    )
+    fig.savefig(base + ".svg",bbox_inches="tight")
 
     plt.close(fig)
 
@@ -273,11 +259,7 @@ for name, filename in TRAJECTORY_FILES.items():
 
     assert trajectory.shape[-1] == 38
 
-    print(
-        "Original shape:",
-        trajectory.shape,
-        flush=True
-    )
+    print("Original shape:",trajectory.shape,flush=True)
 
     # --------------------------------------------------------
     # DTM: (samples, time, dimensions)
@@ -286,16 +268,9 @@ for name, filename in TRAJECTORY_FILES.items():
 
     if name == "DTM":
 
-        trajectory = np.transpose(
-            trajectory,
-            (1, 0, 2)
-        )
+        trajectory = np.transpose(trajectory,(1, 0, 2))
 
-        print(
-            "DTM transposed:",
-            trajectory.shape,
-            flush=True
-        )
+        print("DTM transposed:",trajectory.shape,flush=True)
 
     # --------------------------------------------------------
     # Select common number of samples
@@ -305,17 +280,11 @@ for name, filename in TRAJECTORY_FILES.items():
 
     if n_available < N_SAMPLES:
 
-        raise ValueError(
-            f"{name} has only {n_available} samples."
-        )
+        raise ValueError(f"{name} has only {n_available} samples.")
 
     if n_available > N_SAMPLES:
 
-        indices = np.random.choice(
-            n_available,
-            size=N_SAMPLES,
-            replace=False
-        )
+        indices = np.random.choice(n_available,size=N_SAMPLES,replace=False)
 
         trajectory = trajectory[:, indices, :]
 
@@ -329,10 +298,7 @@ for name, filename in TRAJECTORY_FILES.items():
 
     trajectories[name] = trajectory
 
-    print(
-        f"{name} final shape: {trajectory.shape}",
-        flush=True
-    )
+    print(f"{name} final shape: {trajectory.shape}",flush=True)
 
     del trajectory
 
@@ -360,16 +326,9 @@ def estimate_bandwidth(X):
 
     scale = np.minimum(std, robust_std)
 
-    scale = np.where(
-        scale > 1e-8,
-        scale,
-        std
-    )
+    scale = np.where(scale > 1e-8,scale,std)
 
-    scale = np.maximum(
-        scale,
-        1e-6
-    )
+    scale = np.maximum(scale,1e-6)
 
     factor = n ** (-1.0 / (d + 4.0))
 
@@ -384,13 +343,7 @@ def estimate_bandwidth(X):
 
 def create_grid(data_pair, trajectory_pair, bandwidth):
 
-    pooled = np.concatenate(
-        [
-            data_pair,
-            trajectory_pair.reshape(-1, 2)
-        ],
-        axis=0
-    )
+    pooled = np.concatenate([data_pair,trajectory_pair.reshape(-1, 2)],axis=0)
 
     minimum = pooled.min(axis=0)
 
@@ -406,17 +359,9 @@ def create_grid(data_pair, trajectory_pair, bandwidth):
 
     y_max = maximum[1] + padding[1]
 
-    x_axis = np.linspace(
-        x_min,
-        x_max,
-        GRID_SIZE
-    )
+    x_axis = np.linspace(x_min,x_max,GRID_SIZE)
 
-    y_axis = np.linspace(
-        y_min,
-        y_max,
-        GRID_SIZE
-    )
+    y_axis = np.linspace(y_min,y_max,GRID_SIZE)
 
     dx = x_axis[1] - x_axis[0]
 
@@ -429,29 +374,11 @@ def create_grid(data_pair, trajectory_pair, bandwidth):
 # 9. NUMERICAL 2D GAUSSIAN KDE
 # ============================================================
 
-def numerical_kde(
-    samples,
-    x_axis,
-    y_axis,
-    bandwidth,
-    dx,
-    dy
-):
+def numerical_kde(samples,x_axis,y_axis,bandwidth,dx,dy):
 
-    H, _, _ = np.histogram2d(
-        samples[:, 0],
-        samples[:, 1],
-        bins=[
-            np.append(
-                x_axis - dx / 2,
-                x_axis[-1] + dx / 2
-            ),
-            np.append(
-                y_axis - dy / 2,
-                y_axis[-1] + dy / 2
-            )
-        ]
-    )
+    H, _, _ = np.histogram2d(samples[:, 0],samples[:, 1],
+        bins=[np.append(x_axis - dx / 2, x_axis[-1] + dx / 2),
+              np.append(y_axis - dy / 2, y_axis[-1] + dy / 2) ] )
 
     density = H / (len(samples) * dx * dy)
 
@@ -459,12 +386,7 @@ def numerical_kde(
 
     sigma_y = bandwidth[1] / dy
 
-    density = gaussian_filter(
-        density,
-        sigma=(sigma_x, sigma_y),
-        mode="constant",
-        truncate=4.0
-    )
+    density = gaussian_filter(density,sigma=(sigma_x, sigma_y),mode="constant",truncate=4.0)
 
     integral = density.sum() * dx * dy
 
@@ -472,10 +394,7 @@ def numerical_kde(
 
         density /= integral
 
-    density = np.maximum(
-        density,
-        DENSITY_EPS
-    )
+    density = np.maximum(density,DENSITY_EPS)
 
     density /= density.sum() * dx * dy
 
@@ -488,15 +407,9 @@ def numerical_kde(
 
 def calculate_kl(p, pdata, dx, dy):
 
-    log_ratio = np.log(
-        np.maximum(p, DENSITY_EPS)
-        /
-        np.maximum(pdata, DENSITY_EPS)
-    )
+    log_ratio = np.log(np.maximum(p, DENSITY_EPS) / np.maximum(pdata, DENSITY_EPS))
 
-    kl = np.sum(
-        p * log_ratio
-    ) * dx * dy
+    kl = np.sum( p * log_ratio) * dx * dy
 
     return kl, log_ratio
 
@@ -505,23 +418,11 @@ def calculate_kl(p, pdata, dx, dy):
 # 11. JUMP MECHANISM AND KL FLUX
 # ============================================================
 
-def calculate_jump_flux(
-    p,
-    score,
-    log_ratio,
-    dx,
-    dy
-):
+def calculate_jump_flux(p,score,log_ratio,dx,dy):
 
-    positive = np.maximum(
-        score,
-        0.0
-    )
+    positive = np.maximum(score,0.0)
 
-    negative = np.maximum(
-        -score,
-        0.0
-    )
+    negative = np.maximum(-score,0.0)
 
     source_flux = negative * p
 
@@ -535,11 +436,7 @@ def calculate_jump_flux(
 
     if A_source > 1e-15:
 
-        G_source = (
-            np.sum(source_flux * log_ratio)
-            * area
-            / A_source
-        )
+        G_source = ( np.sum(source_flux * log_ratio) * area / A_source)
 
     else:
 
@@ -547,30 +444,17 @@ def calculate_jump_flux(
 
     if A_destination > 1e-15:
 
-        G_destination = (
-            np.sum(destination_flux * log_ratio)
-            * area
-            / A_destination
-        )
+        G_destination = ( np.sum(destination_flux * log_ratio) * area / A_destination)
 
     else:
 
         G_destination = 0.0
 
-    activity = 0.5 * (
-        A_source + A_destination
-    )
+    activity = 0.5 * ( A_source + A_destination)
 
-    flux_derivative = (
-        np.sum(score * p * log_ratio)
-        * area
-    )
+    flux_derivative = ( np.sum(score * p * log_ratio) * area )
 
-    decomposition_derivative = (
-        A_destination * G_destination
-        -
-        A_source * G_source
-    )
+    decomposition_derivative = ( A_destination * G_destination - A_source * G_source)
 
     return {
 
@@ -594,25 +478,11 @@ def calculate_jump_flux(
 # 12. PLOTTING FUNCTIONS
 # ============================================================
 
-def save_line_plot(
-    times,
-    values,
-    ylabel,
-    title,
-    filename,
-    color=None
-):
+def save_line_plot( times, values, ylabel, title,filename,color=None):
 
-    fig, ax = plt.subplots(
-        figsize=(7, 5)
-    )
+    fig, ax = plt.subplots( figsize=(7, 5) )
 
-    ax.plot(
-        times,
-        values,
-        linewidth=2.2,
-        color=color
-    )
+    ax.plot(times,values,linewidth=2.2,color=color)
 
     ax.set_xlabel("Time")
 
@@ -625,39 +495,13 @@ def save_line_plot(
     save_figure(fig, filename)
 
 
-def save_comparison_plot(
-    times,
-    y1,
-    y2,
-    label1,
-    label2,
-    ylabel,
-    title,
-    filename,
-    color1=None,
-    color2=None
-):
+def save_comparison_plot(times,y1,y2,label1,label2,ylabel,title,filename,color1=None,color2=None):
 
-    fig, ax = plt.subplots(
-        figsize=(7, 5)
-    )
+    fig, ax = plt.subplots( figsize=(7, 5))
 
-    ax.plot(
-        times,
-        y1,
-        linewidth=2.2,
-        color=color1,
-        label=label1
-    )
+    ax.plot(times,y1,linewidth=2.2,color=color1,label=label1)
 
-    ax.plot(
-        times,
-        y2,
-        linewidth=2.2,
-        linestyle="--",
-        color=color2,
-        label=label2
-    )
+    ax.plot(times,y2,linewidth=2.2,linestyle="--",color=color2,label=label2)
 
     ax.set_xlabel("Time")
 
@@ -665,12 +509,7 @@ def save_comparison_plot(
 
     ax.set_title(title)
 
-    ax.legend(
-        loc="best",
-        frameon=True,
-        edgecolor="black",
-        fancybox=False
-    )
+    ax.legend(loc="best",frameon=True,edgecolor="black",fancybox=False)
 
     format_axes(ax)
 
@@ -681,42 +520,23 @@ def save_comparison_plot(
 # 13. ANALYZE ONE PSI-PHI PAIR
 # ============================================================
 
-def analyze_pair(
-    path_name,
-    trajectory,
-    real_data,
-    pair_index
-):
+def analyze_pair(path_name,trajectory, real_data,pair_index):
 
-    print(
-        f"\n{path_name} | Pair {pair_index + 1}",
-        flush=True
-    )
+    print(f"\n{path_name} | Pair {pair_index + 1}",flush=True)
 
-    dims = [
-        2 * pair_index,
-        2 * pair_index + 1
-    ]
+    dims = [2 * pair_index,2 * pair_index + 1]
 
     # --------------------------------------------------------
     # Extract dimensions
     # --------------------------------------------------------
 
-    Xdata = real_data[:, dims].astype(
-        np.float64
-    )
+    Xdata = real_data[:, dims].astype(np.float64)
 
-    Xt_all = trajectory[:, :, dims].astype(
-        np.float64
-    )
+    Xt_all = trajectory[:, :, dims].astype(np.float64)
 
     n_times = Xt_all.shape[0]
 
-    times = np.linspace(
-        0.0,
-        1.0,
-        n_times
-    )
+    times = np.linspace(0.0,1.0,n_times)
 
     # --------------------------------------------------------
     # Standardize using real data
@@ -726,18 +546,11 @@ def analyze_pair(
 
     std = Xdata.std(axis=0)
 
-    std = np.maximum(
-        std,
-        1e-8
-    )
+    std = np.maximum(std,1e-8)
 
-    Xdata = (
-        Xdata - mean
-    ) / std
+    Xdata = (Xdata - mean) / std
 
-    Xt_all = (
-        Xt_all - mean[None, None, :]
-    ) / std[None, None, :]
+    Xt_all = (Xt_all - mean[None, None, :]) / std[None, None, :]
 
     # --------------------------------------------------------
     # Bandwidth
@@ -745,84 +558,42 @@ def analyze_pair(
 
     bandwidth = estimate_bandwidth(Xdata)
 
-    print(
-        "Bandwidth:",
-        bandwidth,
-        flush=True
-    )
+    print("Bandwidth:",bandwidth,flush=True)
 
     # --------------------------------------------------------
     # Common grid
     # --------------------------------------------------------
 
-    x_axis, y_axis, dx, dy = create_grid(
-        Xdata,
-        Xt_all,
-        bandwidth
-    )
+    x_axis, y_axis, dx, dy = create_grid(Xdata,Xt_all,bandwidth)
 
     # --------------------------------------------------------
     # Real-data density
     # --------------------------------------------------------
 
-    pdata = numerical_kde(
-        Xdata,
-        x_axis,
-        y_axis,
-        bandwidth,
-        dx,
-        dy
-    )
+    pdata = numerical_kde(Xdata,x_axis,y_axis,bandwidth,dx,dy)
 
     # --------------------------------------------------------
     # Estimate p_t
     # --------------------------------------------------------
 
-    density_grids = np.zeros(
-        (
-            n_times,
-            GRID_SIZE,
-            GRID_SIZE
-        ),
-        dtype=np.float32
-    )
+    density_grids = np.zeros((n_times,GRID_SIZE,GRID_SIZE),dtype=np.float32)
 
     for k in range(n_times):
 
-        density_grids[k] = numerical_kde(
-            Xt_all[k],
-            x_axis,
-            y_axis,
-            bandwidth,
-            dx,
-            dy
-        )
+        density_grids[k] = numerical_kde(Xt_all[k],x_axis,y_axis,bandwidth,dx,dy)
 
         if k % 50 == 0:
 
-            print(
-                f"{path_name} Pair {pair_index + 1}: "
-                f"KDE {k}/{n_times}",
-                flush=True
-            )
+            print(f"{path_name} Pair {pair_index + 1}: "
+                  f"KDE {k}/{n_times}",flush=True)
 
     # --------------------------------------------------------
     # Temporal score
     # --------------------------------------------------------
 
-    log_density_grids = np.log(
-        np.maximum(
-            density_grids,
-            DENSITY_EPS
-        )
-    )
+    log_density_grids = np.log(np.maximum(density_grids,DENSITY_EPS))
 
-    score_grids = np.gradient(
-        log_density_grids,
-        times,
-        axis=0,
-        edge_order=2 if n_times >= 3 else 1
-    )
+    score_grids = np.gradient(log_density_grids,times, axis=0,edge_order=2 if n_times >= 3 else 1 )
 
     # --------------------------------------------------------
     # Allocate arrays
@@ -860,20 +631,9 @@ def analyze_pair(
 
         score = score_grids[k]
 
-        kl[k], log_ratio = calculate_kl(
-            p,
-            pdata,
-            dx,
-            dy
-        )
+        kl[k], log_ratio = calculate_kl(p,pdata,dx,dy)
 
-        q = calculate_jump_flux(
-            p,
-            score,
-            log_ratio,
-            dx,
-            dy
-        )
+        q = calculate_jump_flux(p,score,log_ratio,dx,dy)
 
         activity[k] = q["activity"]
 
@@ -887,47 +647,27 @@ def analyze_pair(
 
         flux_derivative[k] = q["flux_derivative"]
 
-        decomposition_derivative[k] = q[
-            "decomposition_derivative"
-        ]
+        decomposition_derivative[k] = q["decomposition_derivative"]
 
-        positive_rate_mean[k] = np.mean(
-            np.maximum(score, 0.0)
-        )
+        positive_rate_mean[k] = np.mean(np.maximum(score, 0.0))
 
-        negative_rate_mean[k] = np.mean(
-            np.maximum(-score, 0.0)
-        )
+        negative_rate_mean[k] = np.mean(np.maximum(-score, 0.0))
 
-        balance_error[k] = (
-            activity_destination[k]
-            -
-            activity_source[k]
-        )
+        balance_error[k] = ( activity_destination[k] - activity_source[k])
 
     # --------------------------------------------------------
     # Finite-difference KL derivative
     # --------------------------------------------------------
 
-    finite_difference_kl = np.gradient(
-        kl,
-        times
-    )
+    finite_difference_kl = np.gradient(kl,times)
 
     # --------------------------------------------------------
     # Output directory
     # --------------------------------------------------------
 
-    pair_dir = os.path.join(
-        OUTPUT_DIR,
-        path_name,
-        f"pair_{pair_index + 1:02d}"
-    )
+    pair_dir = os.path.join(OUTPUT_DIR,path_name,f"pair_{pair_index + 1:02d}")
 
-    os.makedirs(
-        pair_dir,
-        exist_ok=True
-    )
+    os.makedirs(pair_dir,exist_ok=True)
 
     # --------------------------------------------------------
     # Save results
@@ -976,23 +716,15 @@ def analyze_pair(
 
     if SAVE_DENSITY_GRIDS:
 
-        save_dictionary["p_data"] = pdata.astype(
-            np.float32
-        )
+        save_dictionary["p_data"] = pdata.astype(np.float32)
 
         save_dictionary["p_t"] = density_grids
 
-        save_dictionary["temporal_score_grid"] = score_grids.astype(
-            np.float32
-        )
+        save_dictionary["temporal_score_grid"] = score_grids.astype(np.float32)
 
     np.savez_compressed(
-        os.path.join(
-            pair_dir,
-            "jump_kl_analysis.npz"
-        ),
-        **save_dictionary
-    )
+        os.path.join(pair_dir,"jump_kl_analysis.npz"),
+        **save_dictionary)
 
     # --------------------------------------------------------
     # Plots
@@ -1002,14 +734,9 @@ def analyze_pair(
 
         color = COLORS[path_name]
 
-        save_line_plot(
-            times,
-            kl,
-            "KL divergence",
+        save_line_plot(times,kl,"KL divergence",
             f"{path_name} | Pair {pair_index + 1}",
-            os.path.join(pair_dir, "kl.png"),
-            color=color
-        )
+            os.path.join(pair_dir, "kl.png"),color=color)
 
         save_comparison_plot(
             times,
@@ -1089,22 +816,11 @@ def analyze_pair(
 
     print("Final activity:", activity[-1], flush=True)
 
-    print(
-        "Mean absolute flux balance error:",
-        np.mean(np.abs(balance_error)),
-        flush=True
-    )
+    print("Mean absolute flux balance error:",
+        np.mean(np.abs(balance_error)),flush=True)
 
-    print(
-        "Mean absolute KL derivative difference:",
-        np.mean(
-            np.abs(
-                flux_derivative -
-                finite_difference_kl
-            )
-        ),
-        flush=True
-    )
+    print("Mean absolute KL derivative difference:",
+        np.mean(np.abs(flux_derivative - finite_difference_kl)),flush=True)
 
     result = {
 
@@ -1152,57 +868,26 @@ for path_name, trajectory in trajectories.items():
 
     for pair_index in range(N_PAIRS):
 
-        result = analyze_pair(
-            path_name,
-            trajectory,
-            data,
-            pair_index
-        )
+        result = analyze_pair(path_name,trajectory,data,pair_index)
 
         result["path"] = path_name
 
         summary.append(result)
 
-    print(
-        f"\nCompleted {path_name}",
-        flush=True
-    )
+    print(f"\nCompleted {path_name}",flush=True)
 
 
 # ============================================================
 # 15. SAVE SUMMARY
 # ============================================================
 
-summary_file = os.path.join(
-    OUTPUT_DIR,
-    "summary.csv"
-)
+summary_file = os.path.join(OUTPUT_DIR,"summary.csv")
 
-fieldnames = [
+fieldnames = ["path","pair","initial_kl","final_kl","initial_activity","final_activity"]
 
-    "path",
+with open(summary_file,"w",newline="") as f:
 
-    "pair",
-
-    "initial_kl",
-
-    "final_kl",
-
-    "initial_activity",
-
-    "final_activity"
-]
-
-with open(
-    summary_file,
-    "w",
-    newline=""
-) as f:
-
-    writer = csv.DictWriter(
-        f,
-        fieldnames=fieldnames
-    )
+    writer = csv.DictWriter(f,fieldnames=fieldnames)
 
     writer.writeheader()
 
