@@ -81,27 +81,14 @@ for method, config in TRAJECTORY_FILES.items():
     print("Time points:", n_time)
 
     # Allocate output
-    output_path = os.path.join(
-        OUTPUT_DIR,
-        f"{method.lower()}_velocities.npy"
-    )
+    output_path = os.path.join(OUTPUT_DIR,f"{method.lower()}_velocities.npy")
 
-    velocities = np.lib.format.open_memmap(
-        output_path,
-        mode="w+",
-        dtype=np.float32,
-        shape=trajectory.shape
-    )
+    velocities = np.lib.format.open_memmap(output_path,mode="w+",dtype=np.float32,shape=trajectory.shape)
 
     # Differentiate along time
     for feature in range(n_features):
 
-        velocities[:, :, feature] = np.gradient(
-            np.asarray(trajectory[:, :, feature]),
-            time,
-            axis=0,
-            edge_order=2
-        )
+        velocities[:, :, feature] = np.gradient(np.asarray(trajectory[:, :, feature]),time,axis=0,edge_order=2)
 
     velocities.flush()
 
