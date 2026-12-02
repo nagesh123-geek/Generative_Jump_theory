@@ -218,10 +218,7 @@ def conditional_jump_target(x, z, t, eps):
 
 def generator_matching_loss(predicted_rate,predicted_logits,target_rate,target_J):
 
-    predicted_J = torch.softmax(
-        predicted_logits,
-        dim=-1
-    )
+    predicted_J = torch.softmax(predicted_logits,dim=-1)
 
     # Jump rate measures
     Q_target = (target_rate.unsqueeze(-1)* target_J)
@@ -251,24 +248,13 @@ def main():
 
     data = torch.tensor(data,dtype=torch.float32)
 
-    loader = DataLoader(
-        TensorDataset(data),
-        batch_size=BATCH_SIZE,
-        shuffle=True,
-        drop_last=True,
-        num_workers=NUM_WORKERS,
-        pin_memory=True)
+    loader = DataLoader(TensorDataset(data),batch_size=BATCH_SIZE,shuffle=True,drop_last=True,num_workers=NUM_WORKERS,pin_memory=True)
 
     model = JumpGenerator().to(DEVICE)
 
-    optimizer = torch.optim.AdamW(
-        model.parameters(),
-        lr=LR,
-        weight_decay=1e-5)
+    optimizer = torch.optim.AdamW(model.parameters(),lr=LR,weight_decay=1e-5)
 
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
-        optimizer,
-        T_max=EPOCHS)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer,T_max=EPOCHS)
 
     print("Starting Generator Matching training")
 
