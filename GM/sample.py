@@ -3,16 +3,7 @@ import os
 import numpy as np
 import torch
 
-from generator_matching import (
-    JumpGenerator,
-    DIM,
-    N_BINS,
-    BIN_LIMIT,
-    T_MAX,
-    DEVICE,
-    SAVE_DIR
-)
-
+from generator_matching import (JumpGenerator,DIM,N_BINS,BIN_LIMIT,T_MAX,DEVICE,SAVE_DIR)
 
 # ============================================================
 # CONFIGURATION
