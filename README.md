@@ -48,3 +48,20 @@ To avoid code duplication, the DDPM and RF implementations are not included in t
 ## Overview
 
 The repository provides the implementations and analysis tools required to investigate generative models through the perspective of probability mass redistribution, connecting trajectory dynamics, transition activity, velocity-score interactions, and jump-based theoretical descriptions.
+
+
+
+## Citation
+
+If you use this code or build upon this research, please cite the following publication:
+
+```bibtex
+Coming soon
+
+```
+
+---
+
+## Acknowledgements
+
+This work was conducted at the Tata Institute of Fundamental Research (TIFR), Hyderabad.
