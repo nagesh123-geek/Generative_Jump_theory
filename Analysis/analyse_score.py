@@ -217,8 +217,7 @@ def estimate_bandwidth(X):
 def create_grid(data_pair, trajectory_pair, bandwidth):
     pooled = np.concatenate(
         [data_pair, trajectory_pair.reshape(-1, 2)],
-        axis=0
-    )
+        axis=0)
 
     minimum = pooled.min(axis=0)
     maximum = pooled.max(axis=0)
@@ -228,13 +227,11 @@ def create_grid(data_pair, trajectory_pair, bandwidth):
     x_axis = np.linspace(
         minimum[0] - padding[0],
         maximum[0] + padding[0],
-        GRID_SIZE
-    )
+        GRID_SIZE)
     y_axis = np.linspace(
         minimum[1] - padding[1],
         maximum[1] + padding[1],
-        GRID_SIZE
-    )
+        GRID_SIZE)
 
     dx = x_axis[1] - x_axis[0]
     dy = y_axis[1] - y_axis[0]
@@ -253,20 +250,14 @@ def numerical_kde(samples, x_axis, y_axis, bandwidth, dx, dy):
     H, _, _ = np.histogram2d(
         samples[:, 0],
         samples[:, 1],
-        bins=[bins_x, bins_y]
-    )
+        bins=[bins_x, bins_y])
 
     density = H / (len(samples) * dx * dy)
 
     sigma_x = max(bandwidth[0] / dx, 0.01)
     sigma_y = max(bandwidth[1] / dy, 0.01)
 
-    density = gaussian_filter(
-        density,
-        sigma=(sigma_x, sigma_y),
-        mode="constant",
-        truncate=4.0
-    )
+    density = gaussian_filter(density,sigma=(sigma_x, sigma_y),mode="constant",truncate=4.0)
 
     integral = density.sum() * dx * dy
     if integral > 0:
@@ -283,11 +274,7 @@ def numerical_kde(samples, x_axis, y_axis, bandwidth, dx, dy):
 # ============================================================
 
 def calculate_kl(p, pref, dx, dy):
-    log_ratio = (
-        np.log(np.maximum(p, DENSITY_EPS))
-        - np.log(np.maximum(pref, DENSITY_EPS))
-    )
-
+    log_ratio = (np.log(np.maximum(p, DENSITY_EPS)) - np.log(np.maximum(pref, DENSITY_EPS)))
     kl = np.sum(p * log_ratio) * dx * dy
     return kl, log_ratio
 
@@ -309,34 +296,19 @@ def trajectory_velocity(trajectory, k, times):
         raise ValueError("At least two trajectory snapshots are required.")
 
     if k == 0:
-        return (
-            trajectory[1] - trajectory[0]
-        ) / (times[1] - times[0])
+        return ( trajectory[1] - trajectory[0] ) / (times[1] - times[0])
 
     if k == n_times - 1:
-        return (
-            trajectory[-1] - trajectory[-2]
-        ) / (times[-1] - times[-2])
+        return ( trajectory[-1] - trajectory[-2] ) / (times[-1] - times[-2])
 
-    return (
-        trajectory[k + 1] - trajectory[k - 1]
-    ) / (times[k + 1] - times[k - 1])
+    return ( trajectory[k + 1] - trajectory[k - 1] ) / (times[k + 1] - times[k - 1])
 
 
 # ============================================================
 # 10. SPATIAL SCORE AND VELOCITY-SCORE EXPECTATION
 # ============================================================
 
-def calculate_velocity_score_derivative(
-    p,
-    pref,
-    points,
-    velocity,
-    x_axis,
-    y_axis,
-    dx,
-    dy
-):
+def calculate_velocity_score_derivative(p,pref,points,velocity,x_axis,y_axis,dx,dy):
     """
     Computes:
         E_{x~p_t}[v(x,t) dot (grad log p_t - grad log p_ref)]
@@ -349,13 +321,9 @@ def calculate_velocity_score_derivative(
     log_pref = np.log(np.maximum(pref, DENSITY_EPS))
 
     # np.gradient axis 0 corresponds to x; axis 1 to y.
-    grad_pt_x, grad_pt_y = np.gradient(
-        log_pt, dx, dy, edge_order=2
-    )
+    grad_pt_x, grad_pt_y = np.gradient( log_pt, dx, dy, edge_order=2)
 
-    grad_ref_x, grad_ref_y = np.gradient(
-        log_pref, dx, dy, edge_order=2
-    )
+    grad_ref_x, grad_ref_y = np.gradient(log_pref, dx, dy, edge_order=2)
 
     delta_score_x = grad_pt_x - grad_ref_x
     delta_score_y = grad_pt_y - grad_ref_y
@@ -365,16 +333,14 @@ def calculate_velocity_score_derivative(
         delta_score_x,
         method="linear",
         bounds_error=False,
-        fill_value=0.0
-    )
+        fill_value=0.0)
 
     interp_y = RegularGridInterpolator(
         (x_axis, y_axis),
         delta_score_y,
         method="linear",
         bounds_error=False,
-        fill_value=0.0
-    )
+        fill_value=0.0)
 
     score_difference_x = interp_x(points)
     score_difference_y = interp_y(points)
@@ -427,8 +393,7 @@ def analyze_pair(path_name, trajectory, real_data, pair_index):
     if n_times < 3:
         raise ValueError(
             f"{path_name}, pair {pair_index + 1}: "
-            "at least 3 time snapshots are recommended."
-        )
+            "at least 3 time snapshots are recommended.")
 
     times = np.linspace(0.0, 1.0, n_times)
 
@@ -448,9 +413,7 @@ def analyze_pair(path_name, trajectory, real_data, pair_index):
 
     bandwidth = estimate_bandwidth(Xdata)
 
-    x_axis, y_axis, dx, dy = create_grid(
-        Xdata, Xt_all, bandwidth
-    )
+    x_axis, y_axis, dx, dy = create_grid(Xdata, Xt_all, bandwidth)
 
     print("Bandwidth:", bandwidth)
     print("Trajectory shape for pair:", Xt_all.shape)
@@ -459,44 +422,27 @@ def analyze_pair(path_name, trajectory, real_data, pair_index):
     # Reference density
     # --------------------------------------------------------
 
-    pref = numerical_kde(
-        Xdata, x_axis, y_axis, bandwidth, dx, dy
-    )
+    pref = numerical_kde(Xdata, x_axis, y_axis, bandwidth, dx, dy)
 
     # --------------------------------------------------------
     # Estimate p_t at every saved time
     # --------------------------------------------------------
 
-    density_grids = np.zeros(
-        (n_times, GRID_SIZE, GRID_SIZE),
-        dtype=np.float32
-    )
+    density_grids = np.zeros((n_times, GRID_SIZE, GRID_SIZE),dtype=np.float32)
 
     for k in range(n_times):
-        density_grids[k] = numerical_kde(
-            Xt_all[k], x_axis, y_axis, bandwidth, dx, dy
-        )
+        density_grids[k] = numerical_kde(Xt_all[k], x_axis, y_axis, bandwidth, dx, dy)
 
         if (k + 1) % 25 == 0 or k == n_times - 1:
-            print(
-                f"  KDE snapshot {k + 1}/{n_times}",
-                flush=True
-            )
+            print(f"  KDE snapshot {k + 1}/{n_times}",flush=True)
 
     # --------------------------------------------------------
     # Temporal score: d log(p_t) / dt
     # --------------------------------------------------------
 
-    log_density_grids = np.log(
-        np.maximum(density_grids, DENSITY_EPS)
-    )
+    log_density_grids = np.log(np.maximum(density_grids, DENSITY_EPS))
 
-    temporal_score_grids = np.gradient(
-        log_density_grids,
-        times,
-        axis=0,
-        edge_order=2
-    )
+    temporal_score_grids = np.gradient(log_density_grids,times,axis=0,edge_order=2)
 
     # --------------------------------------------------------
     # Allocate results
@@ -525,26 +471,13 @@ def analyze_pair(path_name, trajectory, real_data, pair_index):
         kl[k], log_ratio = calculate_kl(p, pref, dx, dy)
 
         # Density-based temporal derivative
-        temporal_flux_derivative[k] = (
-            calculate_temporal_flux_derivative(
-                p, temporal_score, log_ratio, dx, dy
-            )
-        )
+        temporal_flux_derivative[k] = (calculate_temporal_flux_derivative(p, temporal_score, log_ratio, dx, dy))
 
         # Velocity evaluated along the paired trajectories
         velocity = trajectory_velocity(Xt_all, k, times)
 
         # Spatial score difference and expectation
-        value, diagnostics = calculate_velocity_score_derivative(
-            p=p,
-            pref=pref,
-            points=Xt_all[k],
-            velocity=velocity,
-            x_axis=x_axis,
-            y_axis=y_axis,
-            dx=dx,
-            dy=dy
-        )
+        value, diagnostics = calculate_velocity_score_derivative(p=p,pref=pref,points=Xt_all[k],velocity=velocity,x_axis=x_axis,y_axis=y_axis,dx=dx,dy=dy)
 
         theoretical_derivative[k] = value
 
@@ -554,28 +487,19 @@ def analyze_pair(path_name, trajectory, real_data, pair_index):
         std_integrand[k] = diagnostics["std_integrand"]
 
         if (k + 1) % 25 == 0 or k == n_times - 1:
-            print(
-                f"  Derivative snapshot {k + 1}/{n_times}",
-                flush=True
-            )
+            print(f"  Derivative snapshot {k + 1}/{n_times}",flush=True)
 
     # --------------------------------------------------------
     # Finite-difference derivative of KL
     # --------------------------------------------------------
 
-    finite_difference_kl = np.gradient(
-        kl, times, edge_order=2
-    )
+    finite_difference_kl = np.gradient(kl, times, edge_order=2)
 
     # --------------------------------------------------------
     # Output directory
     # --------------------------------------------------------
 
-    pair_dir = os.path.join(
-        OUTPUT_DIR,
-        path_name,
-        f"pair_{pair_index + 1:02d}"
-    )
+    pair_dir = os.path.join(OUTPUT_DIR,path_name,f"pair_{pair_index + 1:02d}")
     os.makedirs(pair_dir, exist_ok=True)
 
     # --------------------------------------------------------
@@ -610,10 +534,7 @@ def analyze_pair(path_name, trajectory, real_data, pair_index):
             temporal_score_grids.astype(np.float32)
         )
 
-    np.savez_compressed(
-        os.path.join(pair_dir, "velocity_score_kl_analysis.npz"),
-        **save_dictionary
-    )
+    np.savez_compressed(os.path.join(pair_dir, "velocity_score_kl_analysis.npz"),**save_dictionary)
 
     # --------------------------------------------------------
     # Plots
@@ -702,13 +623,11 @@ def analyze_pair(path_name, trajectory, real_data, pair_index):
 
     print(
         "Mean abs difference: theoretical vs FD:",
-        np.mean(np.abs(theoretical_derivative - finite_difference_kl))
-    )
+        np.mean(np.abs(theoretical_derivative - finite_difference_kl)))
 
     print(
         "Mean abs difference: theoretical vs temporal density:",
-        np.mean(np.abs(theoretical_derivative - temporal_flux_derivative))
-    )
+        np.mean(np.abs(theoretical_derivative - temporal_flux_derivative)))
 
     result = {
         "path": path_name,
@@ -743,8 +662,7 @@ data = np.load(DATA_FILE)
 
 if data.ndim != 2 or data.shape[1] != 38:
     raise ValueError(
-        f"Expected reference data with shape (N, 38), got {data.shape}"
-    )
+        f"Expected reference data with shape (N, 38), got {data.shape}")
 
 data = data[:250000].astype(np.float64)
 print("Reference data shape:", data.shape)
@@ -755,16 +673,12 @@ for name, filename in TRAJECTORY_FILES.items():
 
     print("Loading trajectory:", name, filename)
 
-    trajectory = np.load(
-        filename,
-        mmap_mode="r"
-    )
+    trajectory = np.load(filename,mmap_mode="r")
 
     if trajectory.ndim != 3 or trajectory.shape[-1] != 38:
         raise ValueError(
             f"{name}: expected 3D trajectory with 38 dimensions, "
-            f"got {trajectory.shape}"
-        )
+            f"got {trajectory.shape}")
 
     # --------------------------------------------------------
     # DTM: (N, T, D) -> (T, N, D)
@@ -784,8 +698,7 @@ for name, filename in TRAJECTORY_FILES.items():
 
         print(
             f"WARNING: {name} has {trajectory.shape[1]} samples, "
-            f"reference has {data.shape[0]} samples."
-        )
+            f"reference has {data.shape[0]} samples." )
     trajectory = trajectory[:, :250000, :]
 
     trajectories[name] = trajectory
@@ -814,8 +727,7 @@ for path_name, trajectory in trajectories.items():
             path_name=path_name,
             trajectory=trajectory[:, :n_samples, :],
             real_data=data[:n_samples],
-            pair_index=pair_index
-        )
+            pair_index=pair_index )
 
         summary.append(result)
 
@@ -830,8 +742,7 @@ for path_name, trajectory in trajectories.items():
 
         print(
             f"Completed {path_name}, pair {pair_index + 1}/{N_PAIRS}",
-            flush=True
-        )
+            flush=True )
 
 
 # ============================================================
